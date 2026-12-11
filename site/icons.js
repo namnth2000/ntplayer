@@ -1,6 +1,7 @@
 const paths = {
   home: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  sort: '<path d="M4 6h16M7 12h10m-7 6h4"/>',
   library: '<path d="M4 5v14M9 5v14m5-13 5 13"/><path d="M2 19h20"/>',
   heart: '<path d="M20.8 8.6c0 4.2-8.8 9.5-8.8 9.5S3.2 12.8 3.2 8.6A4.5 4.5 0 0 1 12 7.1a4.5 4.5 0 0 1 8.8 1.5Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

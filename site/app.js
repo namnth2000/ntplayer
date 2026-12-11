@@ -67,7 +67,7 @@ function styleTheme() {
   if (!["light", "dark", "system"].includes(theme)) theme = "dark";
   document.documentElement.dataset.theme = theme;
   const light = theme === "light" || (theme === "system" && systemTheme.matches);
-  $('meta[name="theme-color"]').content = light ? "#eef2e8" : "#11281e";
+  $('meta[name="theme-color"]').content = light ? "#f7f7f1" : "#111a15";
 }
 
 function iconButton(name, label, action, extra = "", classes = "") {
@@ -87,7 +87,8 @@ function showToast(message) {
   const item = document.createElement("div");
   item.className = "toast";
   item.textContent = message;
-  $("#toasts").append(item);
+  const host = dialog.open && dialog.querySelector(".dialog-toasts");
+  (host || $("#toasts")).append(item);
   setTimeout(() => item.remove(), 4200);
 }
 
@@ -98,8 +99,11 @@ function handleFailure(error) {
 
 function countText(count) { return t("countSongs", { count }); }
 
-function cover(track, large = false, symbol = "music") {
-  const body = track?.coverURL ? '<img src="' + h(track.coverURL) + '" alt="">' : (large && !track ? "" : icon(symbol));
+const fallbackArt = "./forest-cover.jpg";
+
+function cover(track, large = false, symbol = "music", featured = false) {
+  const source = track?.coverURL || (track && featured ? fallbackArt : "");
+  const body = source ? '<img src="' + h(source) + '" alt="">' : (large && !track ? "" : icon(symbol));
   return '<span class="cover' + (large ? " aside-cover" : "") + (!track ? " empty" : "") + '">' + body + "</span>";
 }
 
@@ -126,7 +130,7 @@ function row(track, action = "play-row", extras = "", controls = "") {
 function regularRows(items, options = {}) {
   visibleIds = items.map(track => track.id);
   return items.map((track, index) => row(track, "play-row", 'data-index="' + index + '"',
-    '<small class="duration">' + time(track.duration) + "</small>" + favoriteButton(track) +
+    (options.compact ? "" : '<small class="duration">' + time(track.duration) + "</small>" + favoriteButton(track)) +
     iconButton("more", t("optionsFor", { title: track.title }), "track-menu", 'data-id="' + track.id + '"'))).join("") ||
     empty(options.title || t("noSongs"), options.detail || "", options.action || "");
 }
@@ -182,19 +186,32 @@ function gridCard(title, detail, art, attr) {
     '</strong><span class="muted small">' + h(detail) + "</span></button>";
 }
 
+function resumeCard(track) {
+  if (!track) return "";
+  return '<div class="section-title"><h2>' + t("continueListening") + '</h2></div><article class="resume-card">' +
+    '<img class="resume-art" src="' + h(track.coverURL || fallbackArt) + '" alt="">' +
+    '<div class="resume-details"><div class="truncate"><strong>' + h(track.title) + '</strong><p class="muted">' +
+    h(trackArtist(track)) + "</p></div>" + playButton("resume-play") +
+    '<span class="progress-meter" data-progress aria-hidden="true"></span></div></article>';
+}
+
 function home() {
-  const shortcut = (key, symbol, label, count, type = "") => '<button class="shortcut" data-view="' + key +
-    '"><span class="tile-icon ' + type + '">' + icon(symbol) + '</span><span class="truncate"><strong>' + label +
-    '</strong><span class="small muted">' + countText(count) + "</span></span></button>";
-  const recent = itemsFor(library.recent);
-  return '<section class="hero"><div class="hero-content"><h1>' + t("heroTitle") + "</h1><p>" + t("heroDetail") + "</p>" +
-    primary() + '</div></section><section class="section"><div class="section-title"><h2>' + t("shortcuts") + '</h2></div><div class="shortcuts">' +
-    shortcut("library", "library", t("library"), tracks.size) +
-    shortcut("favorites", "heart", t("favorites"), library.favorites.length, "liked") +
-    shortcut("recent", "clock", t("recent"), recent.length, "history") +
-    '</div></section><section class="section"><div class="section-title"><h2>' + t("recent") + "</h2>" +
-    (recent.length > 4 ? link(t("seeAll"), 'data-view="recent"') : "") + "</div>" +
-    regularRows(recent.slice(0, 4), { title: t("noRecent"), detail: t("recentDetail") }) + "</section>";
+  if (!tracks.size) {
+    return '<section class="hero"><div class="hero-content"><h1>' + t("heroTitle") +
+      "</h1><p>" + t("heroDetail") + "</p>" + primary() + "</div></section>";
+  }
+  const current = player?.current();
+  const history = itemsFor(library.recent);
+  const recent = history.filter(track => track.id !== current?.id);
+  const showNew = !current && !history.length;
+  const items = showNew ? [...tracks.values()].sort((a, b) => b.added - a.added) : recent;
+  const destination = showNew ? "library" : "recent";
+  const showAll = items.length > 3 || history.length > recent.length;
+  return '<div class="home-content">' + pageTitle(t("home"), primary()) +
+    '<section class="resume-section" data-resume>' + resumeCard(current) + "</section>" +
+    '<section class="section recent-section"><div class="section-title"><h2>' + t(showNew ? "sortNewest" : "recent") + "</h2>" +
+    (showAll ? link(t("seeAll"), 'data-view="' + destination + '"', "right") : "") + "</div>" +
+    regularRows(items.slice(0, 3), { compact: true, title: t(current ? "noOtherRecent" : "noRecent") }) + "</section></div>";
 }
 
 function libraryPage() {
@@ -218,8 +235,9 @@ function libraryPage() {
   else results = empty(t("emptyLibrary"), t(tab === "artists" ? "emptyArtists" : "emptyAlbums"));
   const actions = '<div class="top-actions">' + (tab === "songs" && items.length ? primary(t("playAll"), 'data-action="play-all"', "play") : "") +
     primary() + "</div>";
-  return pageTitle(t("library"), actions, countText(items.length)) + '<div class="toolbar"><div class="tabs">' + libraryTabs +
-    '</div><select id="sort" aria-label="' + h(t("sortBy")) + '">' + options + "</select></div>" + results;
+  return pageTitle(t("library"), actions, countText(items.length)) + '<div class="toolbar library-toolbar"><div class="tabs">' + libraryTabs +
+    '</div><label class="sort-control" title="' + h(t("sortBy")) + '">' + icon("sort") +
+    '<select id="sort" aria-label="' + h(t("sortBy")) + '">' + options + "</select></label></div>" + results;
 }
 
 function searchResults() {
@@ -262,19 +280,26 @@ function settingsPage() {
   const theme = document.documentElement.dataset.theme;
   const size = [...tracks.values()].reduce((total, track) => total + track.size + (track.cover?.size || 0), 0);
   const remaining = storageEstimate?.quota - storageEstimate?.usage;
-  return pageTitle(t("settings")) +
-    '<section class="setting-section"><h2>' + t("appearance") + '</h2><div class="tabs">' +
-    [["light", t("light")], ["dark", t("dark")], ["system", t("system")]].map(([id, label]) =>
-      tabButton(label, 'data-theme-choice="' + id + '"', id === theme)).join("") +
-    '</div></section><section class="setting-section"><h2>' + t("language") + '</h2><div class="tabs">' +
-    Object.entries(languages).map(([id, label]) =>
-      tabButton(label, 'data-language-choice="' + id + '" lang="' + id + '"', id === getLanguage())).join("") +
-    '</div></section><section class="setting-section"><h2>' + t("musicStorage") + "</h2><p>" +
-    t("tracksSaved", { count: countText(tracks.size), size: bytes(size) }) + "</p>" +
-    (Number.isFinite(remaining) ? '<p class="muted small">' + t("storageRemaining", { size: bytes(Math.max(0, remaining)) }) + "</p>" : "") +
-    '<button class="secondary" data-view="library">' + icon("library") + t("manageLibrary") + "</button></section>" +
-    '<section class="setting-section"><h2>' + t("installApp") + '</h2><p class="muted">' + t("installDetail") + "</p>" +
-    '<button class="secondary" data-action="install">' + icon("install") + t("installHelp") + "</button></section>";
+  const setting = (key, label, value, body) =>
+    '<details class="setting-row" data-setting="' + key + '"' +
+    (content.querySelector('[data-setting="' + key + '"][open]') ? " open" : "") + '><summary><strong>' +
+    label + '</strong><span class="muted">' + value + "</span>" + icon("right") + "</summary>" +
+    '<div class="setting-body">' + body + "</div></details>";
+  const themes = ["light", "dark", "system"].map(id => tabButton(t(id), 'data-theme-choice="' + id + '"', id === theme)).join("");
+  const locale = getLanguage();
+  const languageTabs = Object.entries(languages).map(([id, label]) =>
+    tabButton(label, 'data-language-choice="' + id + '" lang="' + id + '"', id === locale)).join("");
+  const usage = t("tracksSaved", { count: countText(tracks.size), size: bytes(size) });
+  const storage = (Number.isFinite(remaining) ? '<p class="muted small">' +
+    t("storageRemaining", { size: bytes(Math.max(0, remaining)) }) + "</p>" : "") +
+    link(t("manageLibrary"), 'data-view="library"');
+  const installation = '<p class="muted small">' + t("installDetail") + "</p>" + link(t("installHelp"), 'data-action="install"');
+  return pageTitle(t("settings")) + '<div class="settings-list">' +
+    setting("theme", t("appearance"), t(theme), '<div class="tabs">' + themes + "</div>") +
+    setting("language", t("language"), '<span lang="' + locale + '">' + languages[locale] + "</span>",
+      '<div class="tabs">' + languageTabs + "</div>") +
+    setting("storage", t("musicStorage"), usage, storage) +
+    setting("installation", t("installApp"), "", installation) + "</div>";
 }
 
 function renderContent() {
@@ -301,6 +326,7 @@ function renderContent() {
   }
   if (hasStorageError) page = empty(t("storageError"), t("storageErrorDetail")) + page;
   content.innerHTML = page;
+  updateTime();
 }
 
 function navItem(key, symbol) {
@@ -351,6 +377,11 @@ function seekBar() {
     '><span data-duration>' + time(length) + "</span></label>";
 }
 
+function playButton(classes = "") {
+  return iconButton(player?.playing ? "pause" : "play", player?.playing ? t("pause") : t("play"),
+    "play", player?.current() ? "" : "disabled", "play " + classes);
+}
+
 function transport() {
   const track = player?.current();
   const disabled = !track ? "disabled" : "";
@@ -361,7 +392,7 @@ function transport() {
   return '<div class="transport">' +
     iconButton("shuffle", t("shuffle"), "shuffle", 'aria-pressed="' + shuffle + '"', shuffle ? "is-active" : "") +
     iconButton("prev", t("previous"), "prev", disabled) +
-    iconButton(player?.playing ? "pause" : "play", player?.playing ? t("pause") : t("play"), "play", disabled, "play") +
+    playButton() +
     iconButton("next", t("next"), "next", nextDisabled) +
     iconButton(repeat === "one" ? "repeatOne" : "repeat", repeatLabel[repeat], "repeat",
       'aria-pressed="' + (repeat !== "off") + '"', repeat !== "off" ? "is-active" : "") + "</div>";
@@ -374,16 +405,17 @@ function upcoming() {
 function renderPlayer() {
   const current = player?.current();
   const title = h(current?.title || t("nothingPlaying"));
-  const subtitle = current ? trackInfo(current) : t("startListening");
+  const subtitle = current ? h(trackArtist(current)) : t("startListening");
   const nowButton = iconButton("expand", t("openNowPlaying"), "now");
   const queueButton = iconButton("list", t("queue"), "queue");
   const queued = upcoming();
   $("#playbar").innerHTML = '<div class="player-track"><button data-action="now" aria-label="' + h(t("openNowPlaying")) + '">' +
-    cover(current) + '<span class="truncate"><strong>' + title + "</strong><p>" + subtitle + "</p></span></button>" + favoriteButton(current) +
+    cover(current, false, "music", true) + '<span class="truncate"><strong>' + title + "</strong><p>" + subtitle + "</p></span></button>" + favoriteButton(current) +
     '</div><div class="player-controls">' + transport() + seekBar() +
-    '</div><div class="player-end">' + queueButton + nowButton + "</div>";
+    '</div><div class="player-end">' + queueButton + nowButton +
+    '</div><span class="progress-meter mini-progress" data-progress aria-hidden="true"></span>';
   $("#side-player").innerHTML = '<section class="aside-card"><div class="aside-heading"><h2>' + t("nowPlaying") + "</h2>" +
-    nowButton + "</div>" + cover(current, true) +
+    nowButton + "</div>" + cover(current, true, "music", true) +
     '<div class="aside-meta"><div class="truncate"><strong>' + title +
     '</strong><p class="muted">' + subtitle + "</p></div>" + favoriteButton(current) +
     '</div><div class="aside-queue"><div class="section-title"><h3>' + t("upNext") + "</h3>" + queueButton +
@@ -392,19 +424,25 @@ function renderPlayer() {
   content.querySelectorAll("[data-row-id]").forEach(element => {
     element.setAttribute("aria-current", String(element.dataset.rowId === current?.id));
   });
+  const resume = content.querySelector("[data-resume]");
+  if (resume) resume.innerHTML = resumeCard(current);
   if (openDialog === "now") writeNow();
   if (openDialog === "queue") writeQueue();
+  updateTime();
 }
 
 function updateTime() {
   if (!player) return;
   const length = player.duration();
   const elapsed = player.time();
+  const progress = length > 0 ? Math.min(100, Math.max(0, elapsed / length * 100)) + "%" : "0%";
   for (const input of document.querySelectorAll("[data-seek]")) {
     input.max = length || 1;
     input.disabled = !length;
     if (!input.matches(":active")) input.value = elapsed;
+    input.style.setProperty("--progress", progress);
   }
+  document.querySelectorAll("[data-progress]").forEach(node => { node.style.setProperty("--progress", progress); });
   document.querySelectorAll("[data-position]").forEach(node => { node.textContent = time(elapsed); });
   document.querySelectorAll("[data-duration]").forEach(node => { node.textContent = time(length); });
 }
@@ -416,14 +454,20 @@ function option(name, label, action, hint = "", extra = "", danger = false) {
     "</strong>" + (hint ? '<span class="muted small" style="display:block">' + h(hint) + "</span>" : "") + "</span></button>";
 }
 
-function putDialog(title, body, classes = "") {
-  dialog.innerHTML = '<header class="dialog-head"><h2 id="dialog-title">' + h(title) + "</h2>" +
-    iconButton("close", t("close"), "close") + '</header><div class="dialog-body ' + classes + '">' + body + "</div>";
+function putDialog(title, body, nowTrack) {
+  const now = openDialog === "now";
+  dialog.classList.toggle("is-now", now);
+  const close = iconButton(now ? "down" : "close", t("close"), "close");
+  const heading = '<h2 id="dialog-title">' + h(title) + "</h2>";
+  const menu = nowTrack ? iconButton("more", t("optionsFor", { title: nowTrack.title }), "track-menu",
+    'data-id="' + nowTrack.id + '"') : "<span></span>";
+  dialog.innerHTML = '<header class="dialog-head">' + (now ? close + heading + menu : heading + close) +
+    '</header><div class="dialog-body">' + body + '</div><div class="dialog-toasts toasts" role="status"></div>';
 }
 
-function modal(type, title, body, classes) {
+function modal(type, title, body) {
   openDialog = type;
-  putDialog(title, body, classes);
+  putDialog(title, body);
   if (!dialog.open) dialog.showModal();
 }
 
@@ -434,11 +478,11 @@ function closeDialog() {
 
 function writeNow() {
   const track = player?.current();
-  putDialog(t("nowPlaying"), cover(track, true) +
+  putDialog(t("nowPlaying"), cover(track, true, "music", true) +
     '<div class="aside-meta now-meta"><div><h3>' + h(track?.title || t("nothingPlaying")) +
-    '</h3><p class="muted">' + (track ? trackInfo(track) : t("startListening")) + "</p></div>" +
+    '</h3><p class="muted">' + (track ? h(trackArtist(track)) : t("startListening")) + "</p></div>" +
     favoriteButton(track) + "</div>" + seekBar() + transport() +
-    '<div class="form-actions"><button class="secondary" data-action="queue">' + icon("list") + t("queue") + "</button></div>", "now-dialog");
+    '<button class="now-queue" data-action="queue">' + icon("list") + t("queue") + "</button>", track);
 }
 
 function writeQueue() {
@@ -460,6 +504,7 @@ function playerDialog(type) {
   if (type === "queue") writeQueue();
   else writeNow();
   if (!dialog.open) dialog.showModal();
+  updateTime();
 }
 
 function askName(list, nextTrackId = "") {
@@ -483,8 +528,10 @@ function askRemoval(type, id, name) {
 function showTrackMenu(track) {
   if (!track) return;
   const attrs = 'data-id="' + track.id + '"';
+  const liked = library.favorites.includes(track.id);
   modal("track-menu", track.title, option("next", t("playNext"), "add-next", "", attrs) +
     option("list", t("addQueue"), "add-end", "", attrs) +
+    option("heart", t(liked ? "unfavorite" : "favorite"), "favorite", "", attrs) +
     option("playlist", t("addToPlaylist"), "add-to-list", "", attrs) +
     option("trash", t("deleteTrack"), "ask-delete-track", "", attrs, true));
 }
@@ -643,11 +690,13 @@ async function chooseAction(button) {
       break;
     case "favorite":
       if (track) {
+        const fromTrackMenu = openDialog === "track-menu";
         await changeLibrary(data => {
           const old = data.favorites.indexOf(id);
           if (old < 0) data.favorites.unshift(id);
           else data.favorites.splice(old, 1);
         });
+        if (fromTrackMenu && dialog.open && openDialog === "track-menu") showTrackMenu(track);
         restoreButton(button);
       }
       break;
@@ -742,6 +791,7 @@ document.addEventListener("click", event => {
     saveSetting("theme", button.dataset.themeChoice);
     styleTheme();
     renderContent();
+    content.querySelector('[data-theme-choice="' + button.dataset.themeChoice + '"]')?.focus({ preventScroll: true });
   }
   const language = button.dataset.languageChoice;
   if (Object.hasOwn(languages, language) && language !== getLanguage()) {
