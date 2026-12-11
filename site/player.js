@@ -70,7 +70,7 @@ export function setupPlayer({ audio, tracks, onChange, onTime, onListen, onError
   function report(error) {
     if (error?.name === "AbortError") return;
     const blocked = error?.name === "NotAllowedError";
-    onError(blocked ? "Chạm Phát để bắt đầu nghe." : "Không phát được bài này.");
+    onError(blocked ? "playRequired" : "playError");
     onChange();
   }
 
@@ -164,7 +164,7 @@ export function setupPlayer({ audio, tracks, onChange, onTime, onListen, onError
     if (audio.src.includes("/__audio/") && audio.error?.code === 4) {
       forceBlobPlayback = true;
       load(false, pendingTime);
-      onError("Đã đổi cách đọc file. Chạm Phát để nghe tiếp.");
+      onError("retryBlob");
       return;
     }
     failed = true;

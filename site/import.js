@@ -10,6 +10,13 @@ const types = {
 const covers = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/avif"]);
 const chunkSize = 4 * 1024 * 1024;
 
+class ImportError extends Error {
+  constructor(reason) {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
 async function fingerprint(blob) {
   const pieces = new Uint8Array(Math.ceil(blob.size / chunkSize) * 32);
   for (let offset = 0, index = 0; offset < blob.size; offset += chunkSize, index++) {
@@ -23,7 +30,7 @@ async function fingerprint(blob) {
 function readDuration(source) {
   return new Promise((resolve, reject) => {
     const audio = new Audio();
-    const timeout = setTimeout(() => stop(new Error("Không đọc được âm thanh.")), 9000);
+    const timeout = setTimeout(() => stop(new ImportError("unreadableAudio")), 9000);
     function stop(error) {
       const duration = audio.duration;
       clearTimeout(timeout);
@@ -35,7 +42,7 @@ function readDuration(source) {
     }
     audio.preload = "metadata";
     audio.onloadedmetadata = () => stop();
-    audio.onerror = () => stop(new Error("Thiết bị không phát được file này."));
+    audio.onerror = () => stop(new ImportError("unsupportedAudio"));
     audio.src = source;
     audio.load();
   });
@@ -46,7 +53,7 @@ async function probeWithWorker(blob, worker, extension) {
   const channel = new MessageChannel();
   try {
     await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("Không thể mở file để kiểm tra.")), 2000);
+      const timeout = setTimeout(() => reject(new ImportError("probeError")), 2000);
       channel.port1.onmessage = () => {
         clearTimeout(timeout);
         resolve();
@@ -89,7 +96,7 @@ export async function importTracks(files, known, progress) {
       continue;
     }
     try {
-      if (!file.size) throw new Error("File trống.");
+      if (!file.size) throw new ImportError("emptyFile");
       const id = await fingerprint(file);
       if (known.has(id)) {
         summary.duplicate++;
@@ -126,10 +133,10 @@ export async function importTracks(files, known, progress) {
       known.add(id);
     } catch (error) {
       if (error.name === "QuotaExceededError") summary.quota = true;
-      const message = summary.quota ? "Thiết bị không đủ dung lượng." : error.message || "Không thể đọc file.";
-      summary.failed.push({ name: file.name, message });
+      const reason = summary.quota ? "quotaError" : error instanceof ImportError ? error.reason : "unreadableFile";
+      summary.failed.push({ name: file.name, reason });
       if (summary.quota) {
-        summary.failed.push(...files.slice(index + 1).map(({ name }) => ({ name, message: "Chưa nhập vì hết dung lượng." })));
+        summary.failed.push(...files.slice(index + 1).map(({ name }) => ({ name, reason: "quotaSkipped" })));
         break;
       }
     }

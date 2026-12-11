@@ -18,34 +18,34 @@
     <aside class="sidebar">
       <button class="brand" data-view="home"><img src="./icon-192.png" width="37" height="37" alt=""><span>ntplayer</span></button>
       <div class="sidebar-body">
-        <button class="primary add-button" data-import><i data-icon="plus"></i> Thêm nhạc</button>
-        <nav id="desktop-nav" aria-label="Điều hướng chính"></nav>
+        <button class="primary add-button" data-import><i data-icon="plus"></i><span data-i18n="addMusic">Thêm nhạc</span></button>
+        <nav id="desktop-nav" data-i18n-label="mainNav" aria-label="Điều hướng chính"></nav>
         <section class="sidebar-playlists">
-          <div class="sidebar-label"><span>PLAYLIST</span><button class="icon-btn" data-new-list aria-label="Tạo playlist"><i data-icon="plus"></i></button></div>
+          <div class="sidebar-label"><span data-i18n="playlists">Playlist</span><button class="icon-btn" data-new-list data-i18n-label="newPlaylist" aria-label="Tạo playlist"><i data-icon="plus"></i></button></div>
           <div id="sidebar-lists"></div>
         </section>
       </div>
-      <button class="nav-btn settings-nav" data-view="settings"><i data-icon="settings"></i> Cài đặt</button>
+      <button class="nav-btn settings-nav" data-view="settings"><i data-icon="settings"></i><span data-i18n="settings">Cài đặt</span></button>
     </aside>
     <div class="workspace">
       <header class="topbar">
         <button class="brand mobile-only" data-view="home"><img src="./icon-192.png" width="34" height="34" alt=""><span>ntplayer</span></button>
         <span id="breadcrumb" class="desktop-only"></span>
         <div class="top-actions">
-          <button class="icon-btn" data-view="search" aria-label="Tìm kiếm"><i data-icon="search"></i></button>
-          <button class="icon-btn mobile-only" data-view="settings" aria-label="Cài đặt"><i data-icon="settings"></i></button>
+          <button class="icon-btn" data-view="search" data-i18n-label="search" aria-label="Tìm kiếm"><i data-icon="search"></i></button>
+          <button class="icon-btn mobile-only" data-view="settings" data-i18n-label="settings" aria-label="Cài đặt"><i data-icon="settings"></i></button>
         </div>
       </header>
       <div class="workspace-inner">
         <main id="content" tabindex="-1"></main>
-        <aside class="side-player" aria-label="Đang phát">
+        <aside class="side-player" data-i18n-label="nowPlaying" aria-label="Đang phát">
           <div id="side-player"></div>
         </aside>
       </div>
     </div>
   </div>
   <footer id="playbar" class="playbar"></footer>
-  <nav id="mobile-nav" aria-label="Điều hướng trên điện thoại"></nav>
+  <nav id="mobile-nav" data-i18n-label="mobileNav" aria-label="Điều hướng trên điện thoại"></nav>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
   <input id="file-input" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.wave,.flac,.ogg,.oga,.opus,.mp4,.webm,.aif,.aiff" hidden>

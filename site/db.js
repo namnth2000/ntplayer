@@ -40,7 +40,7 @@ async function write(stores, task) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(stores, "readwrite");
     tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error || new Error("Giao dịch bị gián đoạn."));
+    tx.onabort = () => reject(tx.error || new Error("Storage transaction aborted."));
     task(tx);
   });
 }
