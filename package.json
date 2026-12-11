@@ -1,0 +1,21 @@
+{
+  "name": "ntplayer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs && node tools/serve.mjs",
+    "preview": "node tools/serve.mjs",
+    "test": "node --test --test-isolation=none"
+  },
+  "dependencies": {
+    "music-metadata": "^13.2.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
