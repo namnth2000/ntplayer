@@ -7,7 +7,11 @@
     --text: #f4f6ef; --muted: #b7c0b5; --accent: #bbd8a6; --accent-ink: #13271a;
     --accent-soft: #28382c; --danger: #f2a7a2; --hero: #11261b;
     --radius: 14px;
-    font: 16px/1.45 "Instrument Sans", Manrope, system-ui, sans-serif;
+    --ui-font: Manrope;
+    font: 16px/1.45 var(--ui-font), system-ui, sans-serif;
+  }
+  :root:lang(en) {
+    --ui-font: "Instrument Sans";
   }
   :root[data-theme="light"] {
     color-scheme: light;
