@@ -1,3 +1,4 @@
+import { avatarStyle } from "./avatar.js";
 import { deleteTrack, getLibrary, listTracks, updateLibrary, updateTrackInfo } from "./db.js";
 import { normalizeTrackInfo, suggestTrackInfo, trackInfoLimit } from "./track-info.js";
 import { icon } from "./icons.js";
@@ -17,7 +18,6 @@ const tracks = new Map();
 const views = new Set(["home", "library", "search", "favorites", "recent", "playlists", "settings", "playlist"]);
 const sortLabels = { title: "sortTitle", newest: "sortNewest", artist: "artist", album: "album" };
 const tabs = { songs: "songs", artists: "artists", albums: "albums" };
-const genres = { songs: "music", artists: "music", albums: "disc" };
 const desktopNav = [["home", "home"], ["search", "search"], ["library", "library"], ["favorites", "heart"]];
 const mobileNav = [["home", "home"], ["library", "library"], ["favorites", "heart"], ["playlists", "playlist"]];
 let library = { lists: [], favorites: [], recent: [] };
@@ -100,12 +100,23 @@ function handleFailure(error) {
 
 function countText(count) { return t("countSongs", { count }); }
 
-const fallbackArt = "./forest-cover.jpg";
+function avatar(name, seed, classes = "cover") {
+  const { initial, variant, hue } = avatarStyle(name, seed);
+  return '<span class="' + classes + " letter-art art-" + variant +
+    '" style="--art-hue:' + hue + '" aria-hidden="true"><span>' + h(initial) + "</span></span>";
+}
 
-function cover(track, large = false, symbol = "music", featured = false) {
-  const source = track?.coverURL || (track && featured ? fallbackArt : "");
-  const body = source ? '<img src="' + h(source) + '" alt="">' : (large && !track ? "" : icon(symbol));
-  return '<span class="cover' + (large ? " aside-cover" : "") + (!track ? " empty" : "") + '">' + body + "</span>";
+function cover(track, large = false) {
+  const classes = "cover" + (large ? " aside-cover" : "");
+  if (track) return avatar(track.title, "song:" + track.id, classes);
+  return '<span class="' + classes + ' empty" aria-hidden="true">' +
+    (large ? "" : icon("music")) + "</span>";
+}
+
+function albumCover(group) {
+  const source = group.items.find(track => track.coverURL)?.coverURL;
+  return '<span class="cover" aria-hidden="true">' +
+    (source ? '<img src="' + h(source) + '" alt="">' : icon("disc")) + "</span>";
 }
 
 function trackArtist(track) { return track.artist || t("unknownArtist"); }
@@ -190,7 +201,7 @@ function gridCard(title, detail, art, attr) {
 function resumeCard(track) {
   if (!track) return "";
   return '<div class="section-title"><h2>' + t("continueListening") + '</h2></div><article class="resume-card">' +
-    '<img class="resume-art" src="' + h(track.coverURL || fallbackArt) + '" alt="">' +
+    avatar(track.title, "song:" + track.id, "resume-art") +
     '<div class="resume-details"><div class="truncate"><strong>' + h(track.title) + '</strong><p class="muted">' +
     h(trackArtist(track)) + "</p></div>" + playButton("resume-play") +
     '<span class="progress-meter" data-progress aria-hidden="true"></span></div></article>';
@@ -232,7 +243,8 @@ function libraryPage() {
   if (tab === "songs") results = regularRows(items, { detail: t("libraryImportDetail") });
   else if (groupList.length) results = '<div class="grid">' + groupList.map(group => gridCard(group.label,
     [group.info, countText(group.items.length)].filter(Boolean).join(" · "),
-    cover(group.items.find(track => track.coverURL), false, genres[tab]), 'data-group="' + h(group.key) + '"')).join("") + "</div>";
+    tab === "artists" ? avatar(group.label, "artist:" + group.key) : albumCover(group),
+    'data-group="' + h(group.key) + '"')).join("") + "</div>";
   else results = empty(t("emptyLibrary"), t(tab === "artists" ? "emptyArtists" : "emptyAlbums"));
   const actions = '<div class="top-actions">' + (tab === "songs" && items.length ? primary(t("playAll"), 'data-action="play-all"', "play") : "") +
     primary() + "</div>";
@@ -271,7 +283,7 @@ function playlistPage(list) {
 
 function playlistsPage() {
   const cards = library.lists.map(list => gridCard(list.name, countText(list.ids.length),
-    cover(itemsFor(list.ids).find(track => track.coverURL), false, "playlist"),
+    avatar(list.name, "playlist:" + list.id),
     'data-view="playlist" data-list="' + list.id + '"')).join("");
   return pageTitle(t("playlists"), primary(t("newPlaylist"), "data-new-list")) +
     (cards ? '<div class="grid">' + cards + "</div>" : empty(t("noPlaylists"), t("noPlaylistsDetail")));
@@ -340,7 +352,7 @@ function renderNav() {
   $("#mobile-nav").innerHTML = mobileNav.map(([key, symbol]) => navItem(key, symbol)).join("");
   $("#sidebar-lists").innerHTML = library.lists.map(list => '<button class="nav-btn truncate" data-view="playlist" data-list="' +
     list.id + '"' + (view === "playlist" && list.id === playlistId ? ' aria-current="page"' : "") + ">" +
-    icon("playlist") + "<span>" + h(list.name) + "</span></button>").join("") || '<p class="small muted" style="padding-left:11px">' + t("noPlaylists") + "</p>";
+    avatar(list.name, "playlist:" + list.id) + "<span>" + h(list.name) + "</span></button>").join("") || '<p class="small muted" style="padding-left:11px">' + t("noPlaylists") + "</p>";
   const activeList = view === "playlist" && library.lists.find(list => list.id === playlistId);
   $("#breadcrumb").textContent = activeList?.name || t(view);
   $(".settings-nav").toggleAttribute("aria-current", view === "settings");
@@ -411,12 +423,12 @@ function renderPlayer() {
   const queueButton = iconButton("list", t("queue"), "queue");
   const queued = upcoming();
   $("#playbar").innerHTML = '<div class="player-track"><button data-action="now" aria-label="' + h(t("openNowPlaying")) + '">' +
-    cover(current, false, "music", true) + '<span class="truncate"><strong>' + title + "</strong><p>" + subtitle + "</p></span></button>" + favoriteButton(current) +
+    cover(current) + '<span class="truncate"><strong>' + title + "</strong><p>" + subtitle + "</p></span></button>" + favoriteButton(current) +
     '</div><div class="player-controls">' + transport() + seekBar() +
     '</div><div class="player-end">' + queueButton + nowButton +
     '</div><span class="progress-meter mini-progress" data-progress aria-hidden="true"></span>';
   $("#side-player").innerHTML = '<section class="aside-card"><div class="aside-heading"><h2>' + t("nowPlaying") + "</h2>" +
-    nowButton + "</div>" + cover(current, true, "music", true) +
+    nowButton + "</div>" + cover(current, true) +
     '<div class="aside-meta"><div class="truncate"><strong>' + title +
     '</strong><p class="muted">' + subtitle + "</p></div>" + favoriteButton(current) +
     '</div><div class="aside-queue"><div class="section-title"><h3>' + t("upNext") + "</h3>" + queueButton +
@@ -479,7 +491,7 @@ function closeDialog() {
 
 function writeNow() {
   const track = player?.current();
-  putDialog(t("nowPlaying"), cover(track, true, "music", true) +
+  putDialog(t("nowPlaying"), cover(track, true) +
     '<div class="aside-meta now-meta"><div><h3>' + h(track?.title || t("nothingPlaying")) +
     '</h3><p class="muted">' + (track ? h(trackArtist(track)) : t("startListening")) + "</p></div>" +
     favoriteButton(track) + "</div>" + seekBar() + transport() +
