@@ -143,6 +143,8 @@
   }
   .art-definitions { position: absolute; overflow: hidden; pointer-events: none; }
   .art-backdrop { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* Quiet the browsing thumbnails without changing the lettering or featured art. */
+  :where(.row, .grid-card, .player-track, #sidebar-lists) .art-backdrop { filter: saturate(.75); }
   .letter-art > span {
     font: 800 1.4rem/1.12 var(--ui-font), system-ui, sans-serif;
     font-size: clamp(12px, 48cqi, 9rem);
