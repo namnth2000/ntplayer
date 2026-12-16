@@ -1,3 +1,4 @@
+import { avatarBackdrop } from "./avatar-art.js";
 import { avatarStyle } from "./avatar.js";
 import { deleteTrack, getLibrary, listTracks, updateLibrary, updateTrackInfo } from "./db.js";
 import { normalizeTrackInfo, suggestTrackInfo, trackInfoLimit } from "./track-info.js";
@@ -101,9 +102,9 @@ function handleFailure(error) {
 function countText(count) { return t("countSongs", { count }); }
 
 function avatar(name, seed, classes = "cover") {
-  const { initial, variant, hue } = avatarStyle(name, seed);
-  return '<span class="' + classes + " letter-art art-" + variant +
-    '" style="--art-hue:' + hue + '" aria-hidden="true"><span>' + h(initial) + "</span></span>";
+  const { initial, variant } = avatarStyle(name, seed);
+  return '<span class="' + classes + ' letter-art" aria-hidden="true">' +
+    avatarBackdrop(initial, variant) + '<span>' + h(initial) + "</span></span>";
 }
 
 function cover(track, large = false) {

@@ -13,6 +13,5 @@ export function avatarStyle(name, seed) {
   const initial = letter.toUpperCase().match(initialPattern)?.[0] ?? "♪";
   // A stable identity rolls one of three designs, without storing any artwork.
   const variant = hash(seed ?? String(name ?? "").normalize("NFC")) % 3;
-  const hue = (hash(initial) % 360 + 91 * variant) % 360;
-  return { initial, variant, hue };
+  return { initial, variant };
 }
