@@ -155,7 +155,28 @@
     text-shadow: 0 .025em .1em #1210136b;
   }
   .resume-art.letter-art > span { font-size: clamp(3rem, 22cqi, 7.5rem); }
-  #sidebar-lists .letter-art { width: 26px; border-radius: 6px; }
+  .disc-art {
+    display: grid; place-items: center; background: none;
+    color: #f7eedc; text-align: center; user-select: none;
+  }
+  .disc-face {
+    position: relative; isolation: isolate; container-type: inline-size;
+    display: block; width: 100%; aspect-ratio: 1; min-width: 0;
+  }
+  .disc-initial {
+    position: absolute; inset: 17% 10% auto; text-align: center;
+    font: 400 13px/1.06 Georgia, "Times New Roman", serif;
+    font-size: clamp(8px, 25cqi, 6rem);
+    text-shadow: 0 .045em .13em #251d1b85;
+  }
+  .disc-caption {
+    display: none; position: absolute; inset: 69% 8% auto;
+    color: #faf1dfc9; font-weight: 700; line-height: 1;
+    font-size: clamp(6px, 4.9cqi, 15px); letter-spacing: .16em; text-shadow: 0 1px 2px #211915;
+  }
+  :where(.grid-card, .aside-cover, .resume-art) .disc-caption { display: block; }
+  .resume-art.disc-art .disc-face { width: auto; max-width: 100%; height: 100%; }
+  #sidebar-lists .disc-art { width: 27px; }
   .cover img { width: 100%; height: 100%; min-height: 0; }
   .aside-meta { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin-top: 17px; }
   .aside-meta .truncate { flex: 1; }

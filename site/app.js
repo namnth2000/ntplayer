@@ -1,3 +1,4 @@
+import { discBackdrop } from "./disc-art.js";
 import { avatarBackdrop } from "./avatar-art.js";
 import { avatarStyle } from "./avatar.js";
 import { deleteTrack, getLibrary, listTracks, updateLibrary, updateTrackInfo } from "./db.js";
@@ -107,9 +108,16 @@ function avatar(name, seed, classes = "cover") {
     avatarBackdrop(initial, variant) + '<span>' + h(initial) + "</span></span>";
 }
 
+function disc(name, seed, classes = "cover") {
+  const { initial, variant } = avatarStyle(name, seed);
+  return '<span class="' + classes + ' disc-art" aria-hidden="true"><span class="disc-face">' +
+    discBackdrop(initial, variant) + '<span class="disc-initial">' + h(initial) + '</span>' +
+    '<span class="disc-caption">SIDE ' + (variant === 1 ? "B" : "A") + "</span></span></span>";
+}
+
 function cover(track, large = false) {
   const classes = "cover" + (large ? " aside-cover" : "");
-  if (track) return avatar(track.title, "song:" + track.id, classes);
+  if (track) return disc(track.title, "song:" + track.id, classes);
   return '<span class="' + classes + ' empty" aria-hidden="true">' +
     (large ? "" : icon("music")) + "</span>";
 }
@@ -202,7 +210,7 @@ function gridCard(title, detail, art, attr) {
 function resumeCard(track) {
   if (!track) return "";
   return '<div class="section-title"><h2>' + t("continueListening") + '</h2></div><article class="resume-card">' +
-    avatar(track.title, "song:" + track.id, "resume-art") +
+    disc(track.title, "song:" + track.id, "resume-art") +
     '<div class="resume-details"><div class="truncate"><strong>' + h(track.title) + '</strong><p class="muted">' +
     h(trackArtist(track)) + "</p></div>" + playButton("resume-play") +
     '<span class="progress-meter" data-progress aria-hidden="true"></span></div></article>';
@@ -284,7 +292,7 @@ function playlistPage(list) {
 
 function playlistsPage() {
   const cards = library.lists.map(list => gridCard(list.name, countText(list.ids.length),
-    avatar(list.name, "playlist:" + list.id),
+    disc(list.name, "playlist:" + list.id),
     'data-view="playlist" data-list="' + list.id + '"')).join("");
   return pageTitle(t("playlists"), primary(t("newPlaylist"), "data-new-list")) +
     (cards ? '<div class="grid">' + cards + "</div>" : empty(t("noPlaylists"), t("noPlaylistsDetail")));
@@ -353,7 +361,7 @@ function renderNav() {
   $("#mobile-nav").innerHTML = mobileNav.map(([key, symbol]) => navItem(key, symbol)).join("");
   $("#sidebar-lists").innerHTML = library.lists.map(list => '<button class="nav-btn truncate" data-view="playlist" data-list="' +
     list.id + '"' + (view === "playlist" && list.id === playlistId ? ' aria-current="page"' : "") + ">" +
-    avatar(list.name, "playlist:" + list.id) + "<span>" + h(list.name) + "</span></button>").join("") || '<p class="small muted" style="padding-left:11px">' + t("noPlaylists") + "</p>";
+    disc(list.name, "playlist:" + list.id) + "<span>" + h(list.name) + "</span></button>").join("") || '<p class="small muted" style="padding-left:11px">' + t("noPlaylists") + "</p>";
   const activeList = view === "playlist" && library.lists.find(list => list.id === playlistId);
   $("#breadcrumb").textContent = activeList?.name || t(view);
   $(".settings-nav").toggleAttribute("aria-current", view === "settings");

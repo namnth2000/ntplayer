@@ -115,7 +115,10 @@ let defs;
 const registered = new Set();
 
 export function avatarBackdrop(initial, variant) {
-  const id = "ntp-art-" + hexKey(initial) + "-" + variant;
+  return artSymbol("ntp-art-" + hexKey(initial) + "-" + variant, () => avatarBackground(initial, variant));
+}
+
+export function artSymbol(id, render, aspect = "xMidYMid slice") {
   if (!registered.has(id)) {
     if (!defs) {
       // Keep definitions in a zero-size sprite sheet, not display:none, for Safari.
@@ -131,8 +134,8 @@ export function avatarBackdrop(initial, variant) {
     const symbol = document.createElementNS(ns, "symbol");
     symbol.setAttribute("id", id);
     symbol.setAttribute("viewBox", "0 0 400 400");
-    symbol.setAttribute("preserveAspectRatio", "xMidYMid slice");
-    symbol.innerHTML = avatarBackground(initial, variant);
+    symbol.setAttribute("preserveAspectRatio", aspect);
+    symbol.innerHTML = render();
     defs.append(symbol);
     registered.add(id);
   }
