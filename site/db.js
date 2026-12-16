@@ -67,6 +67,25 @@ export function addTrack(track, blob) {
   });
 }
 
+// Update only the existing track record; keep the audio, IDs and library references.
+export function updateTrackInfo(id, info) {
+  let updated;
+  return write("tracks", tx => {
+    const store = tx.objectStore("tracks");
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const track = request.result;
+      if (!track) {
+        tx.abort();
+        return;
+      }
+      const { title, artist, album } = info;
+      updated = { ...track, title, artist, album };
+      store.put(updated);
+    };
+  }).then(() => updated);
+}
+
 export function updateLibrary(change) {
   return write("library", tx => {
     const store = tx.objectStore("library");

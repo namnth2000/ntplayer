@@ -216,6 +216,7 @@ export function setupPlayer({ audio, tracks, onChange, onTime, onListen, onError
 
   return {
     queue, current, duration, time, seek, toggle, next, previous,
+    refreshMetadata: updateSession,
     get playing() { return !audio.paused; },
     init() { load(false, queue.items[queue.index]?.key === saved?.currentKey ? Number(saved?.position) || 0 : 0); },
     start(ids, index = 0) { startQueue(queue, ids, index); load(true); },

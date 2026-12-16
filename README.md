@@ -15,6 +15,7 @@ Mở [localhost:4173](http://localhost:4173). Để xem lại bản build hiện
 
 - Chọn **Thêm nhạc → Chọn thư mục** để nhập nhạc trong thư mục và các thư mục con. Trên iPhone cần iOS 18.4 trở lên. **Chọn nhiều file** dùng trình chọn Tệp của hệ thống.
 - Từ thư viện, chọn bài để phát theo danh sách hiện tại. Mở **Đang phát** từ thanh phát để chỉnh ngẫu nhiên, lặp và hàng đợi.
+- Chọn **… → Sửa thông tin bài hát** để sửa tên bài, nghệ sĩ và album, kể cả với nhạc đã nhập. Nếu tên file theo dạng `Nghệ sĩ - Tên bài`, dùng nút gợi ý rồi kiểm tra trước khi lưu. Thay đổi chỉ lưu trong ntplayer, không sửa file gốc.
 - Đổi ngôn ngữ ở **Cài đặt → Ngôn ngữ** hoặc **Settings → Language**. Giao diện đổi ngay và ghi nhớ lựa chọn trên thiết bị.
 - **Cài đặt** có chủ đề sáng, tối, theo hệ thống và thống kê dung lượng. Nếu chưa có mã màu chính thức, giao diện dùng Dark Forest Green `#17382A` làm màu thương hiệu.
 - MP3, M4A, AAC, WAV, FLAC, Ogg/Opus và các định dạng khác được thử qua bộ phát của trình duyệt. Khả năng phát phụ thuộc vào codec và thiết bị.

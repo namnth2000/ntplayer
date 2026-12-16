@@ -1,4 +1,5 @@
-import { deleteTrack, getLibrary, listTracks, updateLibrary } from "./db.js";
+import { deleteTrack, getLibrary, listTracks, updateLibrary, updateTrackInfo } from "./db.js";
+import { normalizeTrackInfo, suggestTrackInfo, trackInfoLimit } from "./track-info.js";
 import { icon } from "./icons.js";
 import { getLanguage, languages, setLanguage, t } from "./i18n.js";
 import { importTracks } from "./import.js";
@@ -525,6 +526,23 @@ function askRemoval(type, id, name) {
     '</button><button class="primary" data-action="' + type + '" data-id="' + id + '">' + t("delete") + "</button></div>");
 }
 
+function showTrackEditor(track) {
+  if (!track) return;
+  const input = (name, label) =>
+    '<label class="form-row">' + h(t(label)) + '<input class="field" name="' + name +
+    '" maxlength="' + trackInfoLimit + '"' + (name === "title" ? " required" : "") +
+    ' value="' + h(track[name]) + '"></label>';
+  modal("track-info", t("editTrackInfo"),
+    '<form id="track-info-form" data-id="' + h(track.id) + '">' +
+    input("title", "trackTitle") + input("artist", "artist") + input("album", "album") +
+    '<p class="muted small">' + h(t("trackInfoLocal")) + "</p>" +
+    (suggestTrackInfo(track) ? '<button type="button" class="secondary" data-action="suggest-track-info" data-id="' +
+      h(track.id) + '">' + h(t("useFileName")) + "</button>" : "") +
+    '<div class="form-actions"><button type="button" class="secondary" data-action="close">' + h(t("cancel")) +
+    '</button><button type="submit" class="primary">' + h(t("save")) + "</button></div></form>");
+  dialog.querySelector('input[name="title"]').focus();
+}
+
 function showTrackMenu(track) {
   if (!track) return;
   const attrs = 'data-id="' + track.id + '"';
@@ -533,6 +551,7 @@ function showTrackMenu(track) {
     option("list", t("addQueue"), "add-end", "", attrs) +
     option("heart", t(liked ? "unfavorite" : "favorite"), "favorite", "", attrs) +
     option("playlist", t("addToPlaylist"), "add-to-list", "", attrs) +
+    option("edit", t("editTrackInfo"), "edit-track-info", "", attrs) +
     option("trash", t("deleteTrack"), "ask-delete-track", "", attrs, true));
 }
 
@@ -680,6 +699,18 @@ async function chooseAction(button) {
     case "queue-down": player.order(key, 1); restoreButton(button); break;
     case "queue-remove": player.remove(key); restoreButton(button); break;
     case "track-menu": showTrackMenu(track); break;
+    case "edit-track-info": showTrackEditor(track); break;
+    case "suggest-track-info": {
+      const suggestion = track && suggestTrackInfo(track);
+      const form = dialog.querySelector("#track-info-form");
+      if (!form || !suggestion) break;
+      const title = form.elements.namedItem("title");
+      const artist = form.elements.namedItem("artist");
+      if (title.value === track.title) title.value = suggestion.title;
+      if (!artist.value.trim()) artist.value = suggestion.artist;
+      artist.focus();
+      break;
+    }
     case "add-next":
     case "add-end":
       if (track) {
@@ -818,6 +849,31 @@ document.addEventListener("change", event => {
   }
 });
 document.addEventListener("submit", async event => {
+  if (event.target.id === "track-info-form") {
+    event.preventDefault();
+    const form = event.target;
+    const submit = form.querySelector('[type="submit"]');
+    if (submit.disabled) return;
+    const info = normalizeTrackInfo(Object.fromEntries(new FormData(form)));
+    if (!info) return showToast(t("invalidTrackInfo"));
+    const track = tracks.get(form.dataset.id);
+    if (!track) return showToast(t("saveError"));
+    submit.disabled = true;
+    try {
+      const saved = await updateTrackInfo(track.id, info);
+      tracks.set(track.id, { ...saved, coverURL: track.coverURL });
+      if (player.current()?.id === track.id) player.refreshMetadata();
+      if (groupKey && !groups(sorted()).some(group => group.key === groupKey)) groupKey = "";
+      if (form.isConnected) closeDialog();
+      render();
+      showToast(t("trackInfoSaved"));
+    } catch (error) {
+      handleFailure(error);
+    } finally {
+      submit.disabled = false;
+    }
+    return;
+  }
   if (event.target.id !== "playlist-name") return;
   event.preventDefault();
   const name = new FormData(event.target).get("name").trim();
