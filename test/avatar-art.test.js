@@ -1,32 +1,32 @@
 import { test } from "node:test";
-import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { avatarBackground, avatarPalette } from "../site/avatar-art.js";
 
-test("all three backgrounds have distinct colors and organic geometry for every initial", () => {
+const letters = new Set([
+  ..."ABCDEFGHIJKLMNOPQRSTUVWXYZĐ0123456789",
+  ...[..."AĂÂEÊIOÔƠUƯY"].flatMap(letter => ["", "\u0300", "\u0301", "\u0309", "\u0303", "\u0323"]
+    .map(mark => (letter + mark).normalize("NFC")))
+]);
+
+test("each initial has three distinct, stable single-motif backgrounds", () => {
   const allBackgrounds = new Set();
   const allShapes = new Set();
-  const alphabet = [..."AĂÂBCDĐEÊGHIKLMNOÔƠPQRSTUƯVXYFJWZÁÀẢÃẠẮẰẲẴẶẤẦẨẪẬẾỀỂỄỆÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰ0歌あ♪"];
-  for (const initial of new Set(alphabet)) {
-    for (const variant of [0, 1, 2]) {
+  for (const initial of [...letters, "歌", "あ", "♪"]) {
+    for (const [variant, motif] of ["moon", "tide", "light"].entries()) {
       const art = avatarBackground(initial, variant);
       assert.equal(art, avatarBackground(initial, variant));
-      assert.match(art, /<path /);
-      assert.match(art, /<circle /);
+      assert.match(art, new RegExp('data-motif="' + motif + '"'));
+      assert.ok((art.match(/<(?:circle|path) /g) ?? []).length <= 4, "keep thumbnail geometry simple");
       assert.ok(!allBackgrounds.has(art), "duplicate background for " + initial + "/" + variant);
       allBackgrounds.add(art);
-      const shapes = [...art.matchAll(/ d="([^"]+)"/g)].map(match => match[1]).join("");
+      const shapes = art.replaceAll(/ (?:fill|stroke|opacity)="[^"]*"/g, "");
       assert.ok(!allShapes.has(shapes), "duplicate outlines for " + initial + "/" + variant);
       allShapes.add(shapes);
     }
   }
 });
 
-test("each Vietnamese or Latin initial has a distinct warm, cool and muted triplet", () => {
-  const letters = new Set([
-    ..."ABCDEFGHIJKLMNOPQRSTUVWXYZĐ0123456789",
-    ...[..."AĂÂEÊIOÔƠUƯY"].flatMap(letter => ["", "\u0300", "\u0301", "\u0309", "\u0303", "\u0323"].map(mark => (letter + mark).normalize("NFC")))
-  ]);
+test("Vietnamese and Latin initials each retain a distinct warm, cool and muted triplet", () => {
   const triplets = new Set();
   const all = new Set();
   for (const letter of letters) {
@@ -38,13 +38,19 @@ test("each Vietnamese or Latin initial has a distinct warm, cool and muted tripl
     palettes.forEach(palette => all.add(palette[0]));
   }
   assert.equal(all.size, 16);
-  assert.deepEqual([0, 1, 2].map(i => avatarPalette("N", i)[0]), ["#321733", "#131f46", "#30261c"]);
 });
 
-test("recoloring preserves existing wave outlines and dot positions", () => {
-  const samples = ["A", "Ă", "Â", "Đ", "N", "Ữ", "9", "語"];
-  const geometry = samples.flatMap(char => [0, 1, 2].map(i =>
-    avatarBackground(char, i).replaceAll(/ fill="[^"]+"/g, "")
-  )).join("");
-  assert.equal(createHash("sha256").update(geometry).digest("hex"), "1d4924e0ee78071e413921a6e17209efb14b1ed31ffaf66565894a83b368c2fe");
+test("paper and ink keep cream letters readable over the motifs", () => {
+  const luminance = hex => [1, 3, 5].reduce((sum, i, index) => {
+    const rgb = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return sum + [0.2126, 0.7152, 0.0722][index] * (rgb <= .04045 ? rgb / 12.92 : ((rgb + .055) / 1.055) ** 2.4);
+  }, 0);
+  for (const letter of letters) {
+    for (const variant of [0, 1, 2]) {
+      const [paper, ink] = avatarPalette(letter, variant);
+      for (const color of [paper, ink]) {
+        assert.ok((luminance("#f5eddd") + .05) / (luminance(color) + .05) >= 4.5);
+      }
+    }
+  }
 });

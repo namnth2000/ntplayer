@@ -1,34 +1,26 @@
-// The three compositions frame a dark center with waves of cut-paper color.
-// Angles, wave outlines, palettes and dots are derived from the full initial.
-const layouts = [
-  [[8, 91], [83, 115], [178, 121], [266, 84]],
-  [[-19, 126], [142, 126], [241, 95]],
-  [[38, 110], [106, 82], [195, 111], [309, 116]]
-];
-// One warm, one cool and one muted palette per initial. Each palette starts
-// with a dark field, followed by four independent swatches for the currents.
+// Printed-sleeve colors: paper, ink and a small accent rather than rainbow bands.
 const palettes = [
   [
-    ["#321733", "#f67b53", "#f170a1", "#fdba79", "#bb77ca"], // Sunset
-    ["#330f20", "#ed533b", "#fab04d", "#f35477", "#ff937a"], // Hibiscus
-    ["#38204c", "#ba91ee", "#fa8e98", "#e75bbb", "#ffb8a2"], // Orchid
-    ["#412215", "#df692f", "#f5cf60", "#f2a447", "#efd7a4"], // Amber
-    ["#371c29", "#fa7e8f", "#fdb5a7", "#eb4c60", "#b6476d"]  // Guava
+    ["#49343e", "#5c4149", "#bf9083"], // mulberry / faded rose
+    ["#52392f", "#67483c", "#c99d78"], // warm clay
+    ["#433846", "#554459", "#ae94b2"], // smoke and violet
+    ["#544235", "#6c5340", "#d0b386"], // tea / amber
+    ["#4a3534", "#604341", "#c48979"]  // burnt rose
   ],
   [
-    ["#131f46", "#5374e4", "#4ad5d8", "#8ce8c1", "#6db9fc"], // Deep sea
-    ["#192c36", "#648eaa", "#b8e2f1", "#7f9ed5", "#e3eeee"], // Glacier
-    ["#102d27", "#3abd95", "#9bdb63", "#6ee2b1", "#50a889"], // Canopy
-    ["#231e4a", "#687cfa", "#c0a2fa", "#9373df", "#86b9ff"], // Iris
-    ["#102d40", "#31b9ba", "#a1f1dc", "#4b8cca", "#76aea6"]  // Lagoon
+    ["#293e4b", "#374f5b", "#a3bfc4"], // evening blue
+    ["#3e454c", "#505962", "#acbac9"], // fog blue
+    ["#33453c", "#41584b", "#9fb6a2"], // fern
+    ["#393e52", "#494f67", "#a9accb"], // twilight
+    ["#2e4544", "#395957", "#a0c2b8"]  // low tide
   ],
   [
-    ["#30261c", "#c8644a", "#e3b846", "#9eaa65", "#df9761"], // Retro
-    ["#2b2820", "#c1ac82", "#a5b290", "#dfbe9b", "#978766"], // Sand
-    ["#2d2131", "#a28398", "#e0a0a7", "#c29ead", "#b49bc7"], // Dried rose
-    ["#292027", "#886b9b", "#d69965", "#cbad93", "#b4a6c1"], // Sepia
-    ["#293127", "#8d9e76", "#cd8966", "#e3d8af", "#8ab2a1"], // Terracotta
-    ["#36242a", "#bf8269", "#deaeaa", "#8f9bb9", "#edc4a3"]  // Clay
+    ["#494238", "#5c5545", "#bdaf80"], // olive / paper
+    ["#4d473b", "#61594b", "#c7b59a"], // sand linen
+    ["#473e44", "#574951", "#bba4ab"], // dried petals
+    ["#454747", "#535a59", "#acb6af"], // stone
+    ["#424a3f", "#505c4d", "#a5b49d"], // sage shade
+    ["#4f4039", "#614d43", "#bd9f8c"]  // soft sepia
   ]
 ];
 const vowels = [..."AĂÂEÊIOÔƠUƯY"];
@@ -43,7 +35,7 @@ const paletteCount = palettes.reduce((count, group) => count * group.length, 1);
 export function avatarPalette(initial, variant) {
   const slot = initialIndex.get(initial);
   // A coprime step traverses all 150 triplets without repeats for Vietnamese,
-  // Latin A-Z and digits, with N mapped to Sunset / Deep sea / Retro.
+  // Latin A-Z and digits, with N mapped to rose / evening blue / olive.
   const rank = slot === undefined
     ? Math.floor(randomFrom("palette:" + initial)() * paletteCount)
     : ((slot - initialIndex.get("N")) * 47 % paletteCount + paletteCount) % paletteCount;
@@ -70,66 +62,53 @@ function randomFrom(key) {
 
 const hexKey = text => [...text].map(char => char.codePointAt(0).toString(16)).join("-");
 const round = Math.round;
-function tint(base, swatch, amount) {
-  return "#" + [1, 3, 5].map(i => {
-    const start = parseInt(base.slice(i, i + 2), 16);
-    const end = parseInt(swatch.slice(i, i + 2), 16);
-    return round(start + amount * (end - start)).toString(16).padStart(2, "0");
-  }).join("");
+const fill = (d, ink, opacity) => '<path d="' + d + '" fill="' + ink + '" opacity="' + opacity + '"/>';
+const stroke = (d, ink, width, opacity) =>
+  '<path d="' + d + '" fill="none" stroke="' + ink + '" stroke-width="' + width + '" opacity="' + opacity + '"/>';
+
+function moon(rnd, paper, ink, accent) {
+  const x = 304 + round(rnd() * 77);
+  const y = 30 + round(rnd() * 76);
+  const r = 99 + round(rnd() * 45);
+  const edge = .53 + rnd() * .15;
+  const shadow = '<circle cx="' + (x + 9) + '" cy="' + (y + 12) + '" r="' + (r + 6) + '" fill="' + ink + '"/>';
+  const disc = '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + accent + '" opacity="' + edge.toFixed(2) + '"/>';
+  const arc = '<circle cx="' + (x - 24) + '" cy="' + (y - 25) + '" r="' + (r - 4) + '" fill="' + paper + '"/>';
+  return shadow + disc + arc + '<circle cx="' + (x - 89) + '" cy="' + (y + 138) + '" r="3.2" fill="' + accent + '" opacity=".60"/>';
 }
 
-function wave(points) {
-  let path = "M-300 -270L" + points[0].join(" ");
-  for (let i = 0; i < points.length - 1; i++) {
-    const [a, b, c, d] = [points[i - 1] || points[i], points[i], points[i + 1], points[i + 2] || points[i + 1]];
-    const control = [
-      round(b[0] + (c[0] - a[0]) / 6), round(b[1] + (c[1] - a[1]) / 6),
-      round(c[0] - (d[0] - b[0]) / 6), round(c[1] - (d[1] - b[1]) / 6)
-    ];
-    path += "C" + [...control, ...c].join(" ");
-  }
-  return path + "L700 -270Z";
+function tide(rnd, paper, ink, accent) {
+  const start = 299 + round(rnd() * 49);
+  const crest = 263 + round(rnd() * 63);
+  const end = 240 + round(rnd() * 91);
+  const sway = 105 + round(rnd() * 75);
+  const curve = "M-12 " + start + " C" + sway + " " + (start - 62) + " 213 " + (crest + 30) + " 341 " + crest +
+    " Q386 " + (crest - 10) + " 412 " + end;
+  return fill(curve + "V412H-12Z", ink, .86) + stroke(curve, accent, 4.2, .63) +
+    '<g transform="translate(-15 21)">' + stroke(curve, accent, 2.7, .30) + "</g>";
 }
 
-// Export the pure renderer for testing the complete catalogue without a browser.
+function light(rnd, paper, ink, accent) {
+  const top = 275 + round(rnd() * 57);
+  const bottom = 188 + round(rnd() * 83);
+  const width = 46 + round(rnd() * 49);
+  const taper = 12 + round(rnd() * 27);
+  const direction = rnd() < .5 ? "" : ' transform="translate(400 0) scale(-1 1)"';
+  return "<g" + direction + ">" +
+    fill("M" + (top - 9) + " -6H410V406H" + (bottom - 20) + "Z", ink, .76) +
+    fill("M" + top + " -6h" + width + "L" + (bottom + taper) + " 406H" + bottom + "Z", accent, .28) +
+    stroke("M" + (top + 7) + " -6L" + (bottom + 6) + " 406", accent, 3.5, .46) + "</g>";
+}
+
+const motifs = [moon, tide, light];
+const names = ["moon", "tide", "light"];
+
+// Original vector art, generated once per initial and variant; no cover files.
 export function avatarBackground(initial, variant) {
-  const signature = hexKey(initial) + "-" + variant;
-  const rnd = randomFrom(signature);
-  const flip = rnd() < .5;
-  const twist = round(rnd() * 48) - 24;
-  // Keep the old silhouette and dot coordinates when changing the colors.
-  rnd();
-  rnd();
-  const [center, ...swatches] = avatarPalette(initial, variant);
-  const patterns = layouts[variant].map(([angle, depth], edge) => {
-    const swatch = swatches[(edge + Number(flip)) % swatches.length];
-    const scale = .77 + .40 * rnd();
-    const drift = rnd() * 100 - 50;
-    const crest = Array.from({ length: 11 }, (_, i) => [
-      -300 + i * 100 + (rnd() - .5) * 50, (rnd() - .5) * 126
-    ]);
-    const colors = [.37, .61, .81, 1].map(amount => tint(center, swatch, amount));
-    const edgeShift = round(rnd() * 24) - 12;
-    const bands = colors.map((fill, i) => {
-      const points = crest.map(([x, y], point) => [
-        round(x + drift + i * 11 * (point % 2 ? -1 : 1)),
-        round(depth * scale - i * 24 + y * (1 - i * .1))
-      ]);
-      return '<path fill="' + fill + '" d="' + wave(points) + '"/>';
-    }).join("");
-    return '<g transform="rotate(' + (angle + twist + edgeShift) + ' 200 200)">' + bands + "</g>";
-  }).join("");
-
-  const dots = Array.from({ length: 25 }, (_, i) => {
-    const angle = rnd() * 2 * Math.PI;
-    const distance = 96 + rnd() * 137;
-    const x = round(200 + Math.cos(angle) * distance);
-    const y = round(200 + Math.sin(angle) * distance);
-    const r = 2 + round(rnd() * (i % 5 ? 4 : 8));
-    const fill = i % 5 === 0 ? "#fff1d4" : tint(swatches[(i + Number(flip)) % swatches.length], "#fff1d4", .23);
-    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"/>';
-  }).join("");
-  return '<rect width="400" height="400" fill="' + center + '"/>' + patterns + dots;
+  const rnd = randomFrom("sleeve:" + hexKey(initial) + "-" + variant);
+  const [paper, ink, accent] = avatarPalette(initial, variant);
+  return '<rect width="400" height="400" fill="' + paper + '"/><g data-motif="' + names[variant] + '">' +
+    motifs[variant](rnd, paper, ink, accent) + "</g>";
 }
 
 let defs;

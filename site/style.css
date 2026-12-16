@@ -138,17 +138,21 @@
   .aside-cover.empty::before { content: ""; width: 72%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 7px 15px #0a1711a0; background: radial-gradient(circle, #12241b 0 2%, #9bb195 2.5% 15%, #334d3d 15.7% 23%, transparent 23.6%), repeating-radial-gradient(circle, #182d23 0 3px, #4d6757 4px, #2b4436 5px, #1c3328 6px 8px); }
   .letter-art {
     display: grid; place-items: center; position: relative; isolation: isolate; overflow: hidden; container-type: inline-size;
-    background: #1b1856;
-    color: #fff9ed; text-align: center; user-select: none;
+    background: #414840;
+    color: #f5eddd; text-align: center; user-select: none;
+    box-shadow: inset 0 0 0 1px #fcf0de12;
   }
   .art-definitions { position: absolute; overflow: hidden; pointer-events: none; }
   .art-backdrop { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  /* Quiet the browsing thumbnails without changing the lettering or featured art. */
-  :where(.row, .grid-card, .player-track, #sidebar-lists) .art-backdrop { filter: saturate(.75); }
+  .letter-art:is(.aside-cover, .resume-art)::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: soft-light;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='grain'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23888' d='M0 0h96v96H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
+  }
   .letter-art > span {
-    font: 800 1.4rem/1.12 var(--ui-font), system-ui, sans-serif;
-    font-size: clamp(12px, 48cqi, 9rem);
-    text-shadow: 0 .06em .18em #0009;
+    position: relative; z-index: 1;
+    font: 400 1.4rem/1.18 Georgia, "Times New Roman", serif;
+    font-size: clamp(12px, 52cqi, 9rem);
+    text-shadow: 0 .025em .1em #1210136b;
   }
   .resume-art.letter-art > span { font-size: clamp(3rem, 22cqi, 7.5rem); }
   #sidebar-lists .letter-art { width: 26px; border-radius: 6px; }
