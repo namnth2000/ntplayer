@@ -169,12 +169,6 @@
     font-size: clamp(8px, 25cqi, 6rem);
     text-shadow: 0 .045em .13em #251d1b85;
   }
-  .disc-caption {
-    display: none; position: absolute; inset: 69% 8% auto;
-    color: #faf1dfc9; font-weight: 700; line-height: 1;
-    font-size: clamp(6px, 4.9cqi, 15px); letter-spacing: .16em; text-shadow: 0 1px 2px #211915;
-  }
-  :where(.grid-card, .aside-cover, .resume-art) .disc-caption { display: block; }
   .resume-art.disc-art .disc-face { width: auto; max-width: 100%; height: 100%; }
   #sidebar-lists .disc-art { width: 27px; }
   .cover img { width: 100%; height: 100%; min-height: 0; }

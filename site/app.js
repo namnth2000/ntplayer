@@ -111,8 +111,7 @@ function avatar(name, seed, classes = "cover") {
 function disc(name, seed, classes = "cover") {
   const { initial, variant } = avatarStyle(name, seed);
   return '<span class="' + classes + ' disc-art" aria-hidden="true"><span class="disc-face">' +
-    discBackdrop(initial, variant) + '<span class="disc-initial">' + h(initial) + '</span>' +
-    '<span class="disc-caption">SIDE ' + (variant === 1 ? "B" : "A") + "</span></span></span>";
+    discBackdrop(initial, variant) + '<span class="disc-initial">' + h(initial) + "</span></span></span>";
 }
 
 function cover(track, large = false) {
